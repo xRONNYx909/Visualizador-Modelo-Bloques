@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prueba de instalación</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#182125">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef2f3,#101619);--card:light-dark(#fff,#172024);--ink:light-dark(#182125,#e3eaec);--mut:light-dark(#5a686d,#8d9ca1);--line:light-dark(#d4dcde,#27333a);--acc:#a8572a;--ok:#2f8a4c;--warn:#b7791f;--bad:#c0392b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,"Segoe UI",sans-serif}
+main{max-width:860px;margin:0 auto;padding:28px 16px 48px}
+h1{font-size:28px;line-height:1.1;margin:0 0 6px}p.lead{color:var(--mut);margin:0 0 18px}
+.verdict{padding:14px 16px;border-radius:10px;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--mut);margin-bottom:16px;font-size:16px}
+.verdict.ok{border-left-color:var(--ok)}.verdict.warn{border-left-color:var(--warn)}.verdict.bad{border-left-color:var(--bad)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
+button{font:inherit;padding:9px 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;min-height:40px}
+button.p{background:var(--acc);border-color:var(--acc);color:#fff}button:disabled{opacity:.5;cursor:default}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+td{padding:9px 12px;border-top:1px solid var(--line);vertical-align:top}tr:first-child td{border-top:0}
+td.s{width:34px;font-size:18px;text-align:center}td.d{color:var(--mut);font-size:13px}td b{font-weight:600}
+pre{white-space:pre-wrap;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;font-size:12px;max-height:220px;overflow:auto}
+small{color:var(--mut)}
+</style>
+</head>
+<body>
+<main>
+<h1>Prueba de instalación del Visor</h1>
+<p class="lead">Revisa si este computador puede instalar y usar el Visor de Modelo de Bloques como aplicación. No envía ningún dato: todo se revisa aquí mismo.</p>
+<div class="verdict" id="verdict">Revisando…</div>
+<div class="row">
+  <button class="p" id="inst" disabled>Instalar como aplicación</button>
+  <button id="save">Probar guardar un archivo</button>
+  <button id="dl">Probar descarga</button>
+  <button id="open">Probar abrir un archivo</button>
+  <button id="mem">Probar memoria (1 GB)</button>
+  <button id="copy">Copiar resultados</button>
+</div>
+<table id="t"></table>
+<p><small>Para probar sin conexión: instala la aplicación, ciérrala, desconecta el WiFi o el cable y ábrela desde el menú Inicio. Si abre y dice «Sin conexión: sí», funciona.</small></p>
+<pre id="raw" hidden></pre>
+</main>
+<script>
+{
+const R=[];const $=i=>document.getElementById(i);
+const add=(st,name,det,key)=>{const ex=R.find(r=>r.key===(key||name));const r={st,name,det,key:key||name};if(ex)Object.assign(ex,r);else R.push(r);draw()};
+const ic={ok:"✅",warn:"⚠️",bad:"❌",info:"ℹ️",wait:"⏳"};
+function draw(){$("t").innerHTML="";for(const r of R){const tr=document.createElement("tr");const a=document.createElement("td");a.className="s";a.textContent=ic[r.st];const b=document.createElement("td");const n=document.createElement("b");n.textContent=r.name;const d=document.createElement("div");d.className="d";d.textContent=r.det||"";b.append(n,d);tr.append(a,b);$("t").append(tr)}
+  const bad=R.filter(r=>r.st==="bad").length,warn=R.filter(r=>r.st==="warn").length,v=$("verdict");
+  v.className="verdict "+(bad?"bad":warn?"warn":"ok");v.textContent=bad?"Hay "+bad+" punto(s) que impiden usar la aplicación. Revisa los ❌.":warn?"Funciona, con "+warn+" aviso(s) a revisar (⚠️).":"Todo en orden: el Visor se puede instalar y usar en este computador."}
+// 1. origen y conexión segura
+add(isSecureContext?"ok":"bad","Conexión segura (HTTPS)",location.origin+(isSecureContext?"":" — se necesita HTTPS para instalar"));
+add(navigator.onLine?"info":"ok","Sin conexión",navigator.onLine?"Ahora hay conexión. Para probar, abre la app instalada sin internet.":"sí: la página abrió sin internet","off");
+// 2. modo de ventana
+const sa=matchMedia("(display-mode: standalone)").matches||matchMedia("(display-mode: window-controls-overlay)").matches;
+add(sa?"ok":"info","Abierta como aplicación",sa?"sí, en su propia ventana":"no, está en el navegador (normal antes de instalar)","sa");
+// 3. service worker (sin conexión)
+if("serviceWorker"in navigator){add("wait","Modo sin conexión (service worker)","registrando…","sw");
+  navigator.serviceWorker.register("sw.js").then(()=>navigator.serviceWorker.ready).then(()=>add("ok","Modo sin conexión (service worker)","activo: la app queda guardada para usar sin internet","sw")).catch(e=>add("bad","Modo sin conexión (service worker)","bloqueado: "+e.message,"sw"))}
+else add("bad","Modo sin conexión (service worker)","el navegador no lo permite","sw");
+// 4. instalación
+let dp=null;add(sa?"ok":"wait","Instalación",sa?"ya instalada":"esperando que el navegador ofrezca instalar…","inst");
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();dp=e;$("inst").disabled=false;add("ok","Instalación","permitida: usa el botón «Instalar como aplicación»","inst")});
+addEventListener("appinstalled",()=>add("ok","Instalación","instalada correctamente","inst"));
+setTimeout(()=>{const r=R.find(x=>x.key==="inst");if(r&&r.st==="wait")add("warn","Instalación","el navegador no ofreció instalar todavía. Prueba con el menú ⋯ → Aplicaciones → Instalar este sitio como aplicación. Si no aparece, puede estar ya instalada o bloqueada por política.","inst")},6000);
+$("inst").onclick=async()=>{if(!dp)return;dp.prompt();const c=await dp.userChoice;add(c.outcome==="accepted"?"ok":"warn","Instalación",c.outcome==="accepted"?"aceptada":"cancelada por el usuario","inst");dp=null;$("inst").disabled=true};
+// 5. gráficos 3D
+try{const c=document.createElement("canvas"),g=c.getContext("webgl2")||c.getContext("webgl");if(!g)add("bad","Gráficos 3D (WebGL)","no disponible: el visor 3D no podría funcionar");else{const e=g.getExtension("WEBGL_debug_renderer_info"),rn=e?g.getParameter(e.UNMASKED_RENDERER_WEBGL):g.getParameter(g.RENDERER);const sw=/swiftshader|llvmpipe|basic render|software/i.test(rn);
+  add(sw?"warn":"ok","Gráficos 3D (WebGL"+(g instanceof WebGL2RenderingContext?"2":"")+")",(sw?"por software (lento con modelos grandes): ":"acelerado por hardware: ")+rn+" · textura máx. "+g.getParameter(g.MAX_TEXTURE_SIZE))}}catch(e){add("bad","Gráficos 3D (WebGL)",e.message)}
+// 6. equipo
+add("info","Equipo",(navigator.deviceMemory?"≥ "+navigator.deviceMemory+" GB de RAM (el navegador informa como máximo 8)":"RAM no informada")+" · "+navigator.hardwareConcurrency+" hilos de CPU · "+navigator.userAgent.match(/Edg\/[\d.]+|Chrome\/[\d.]+/)?.[0]);
+// 7. almacenamiento
+(async()=>{try{const e=await navigator.storage.estimate();const gb=x=>(x/1073741824).toFixed(1)+" GB";add(e.quota>2e9?"ok":"warn","Espacio para la aplicación","disponible "+gb(e.quota)+" · usado "+gb(e.usage||0));
+  const p=navigator.storage.persist?await navigator.storage.persist():false;add(p?"ok":"info","Almacenamiento persistente",p?"concedido: el navegador no borrará la app por falta de espacio":"no concedido aún (normal antes de instalar; con la app instalada suele concederse)")}catch(e){add("warn","Espacio para la aplicación",e.message)}
+  try{localStorage.setItem("__t","1");localStorage.removeItem("__t");add("ok","Recordar ajustes (localStorage)","funciona")}catch(e){add("bad","Recordar ajustes (localStorage)","bloqueado: "+e.message)}
+  try{await new Promise((ok,ko)=>{const r=indexedDB.open("__t");r.onsuccess=()=>{r.result.close();indexedDB.deleteDatabase("__t");ok()};r.onerror=()=>ko(r.error)});add("ok","Base de datos local (IndexedDB)","funciona: permite guardar proyectos")}catch(e){add("bad","Base de datos local (IndexedDB)","bloqueada: "+(e&&e.message))}})();
+// 8. archivos
+add("showSaveFilePicker"in window?"ok":"warn","Guardar archivos directo en una carpeta","showSaveFilePicker"in window?"disponible (usa «Probar guardar un archivo»)":"no disponible: se usaría la descarga normal","fsa");
+add("launchQueue"in window?"ok":"warn","Abrir .csv/.dat con la app (Abrir con…)","launchQueue"in window?"disponible: se activa al instalar":"no disponible en este navegador","fh");
+if("launchQueue"in window)launchQueue.setConsumer(async p=>{if(!p.files||!p.files.length)return;const f=await p.files[0].getFile();add("ok","Abrir .csv/.dat con la app (Abrir con…)","funcionó: se abrió «"+f.name+"» ("+(f.size/1048576).toFixed(1)+" MB)","fh")});
+$("save").onclick=async()=>{if(!("showSaveFilePicker"in window))return;try{const h=await showSaveFilePicker({suggestedName:"prueba-visor.txt",types:[{description:"Texto",accept:{"text/plain":[".txt"]}}]});const w=await h.createWritable();await w.write("Prueba del Visor de Modelo de Bloques: guardar archivos funciona.\n");await w.close();add("ok","Guardar archivos directo en una carpeta","funcionó: se guardó «"+h.name+"»","fsa")}catch(e){add(e.name==="AbortError"?"info":"bad","Guardar archivos directo en una carpeta",e.name==="AbortError"?"cancelado":"bloqueado: "+e.message,"fsa")}};
+$("dl").onclick=()=>{const b=new Blob(["Prueba de descarga del Visor.\n"],{type:"text/plain"}),u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download="prueba-descarga.txt";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);add("info","Descargas","se pidió descargar «prueba-descarga.txt»: revisa que llegó a Descargas sin aviso del antivirus","dlk")};
+$("open").onclick=()=>{const i=document.createElement("input");i.type="file";i.onchange=async()=>{const f=i.files[0];if(!f)return;try{const t=await f.slice(0,2048).text();add("ok","Leer archivos del computador","funcionó: «"+f.name+"» ("+(f.size/1048576).toFixed(1)+" MB), primeras líneas leídas","rd")}catch(e){add("bad","Leer archivos del computador",e.message,"rd")}};i.click()};
+$("mem").onclick=async()=>{add("wait","Memoria para modelos grandes","probando…","mem");await new Promise(r=>setTimeout(r,50));const t0=performance.now();try{let a=new Float32Array(268435456);a[a.length-1]=1;a=null;add("ok","Memoria para modelos grandes","se reservó 1 GB en "+Math.round(performance.now()-t0)+" ms","mem")}catch(e){add("warn","Memoria para modelos grandes","no se pudo reservar 1 GB: "+e.message,"mem")}};
+// 9. inyección del antivirus en la página (p. ej. análisis de tráfico de Kaspersky)
+setTimeout(()=>{const ext=[...document.scripts].map(s=>s.src).filter(s=>s&&!s.startsWith(location.origin));const kl=ext.filter(s=>/kaspersky|kis\.|scr\.kaspersky/i.test(s));
+  add(kl.length?"info":"ok","Scripts externos en la página",kl.length?"el antivirus (Kaspersky) agrega su propio script al revisar el tráfico: es normal y no impide funcionar":ext.length?"hay "+ext.length+" script(s) externo(s): "+ext.join(", "):"ninguno: la página llega tal cual")},1500);
+$("copy").onclick=async()=>{const t=R.map(r=>r.st.toUpperCase()+" · "+r.name+": "+(r.det||"")).join("\n");try{await navigator.clipboard.writeText(t);$("copy").textContent="Copiado"}catch(e){$("raw").hidden=false;$("raw").textContent=t}};
+}
+</script>
+</body>
+</html>

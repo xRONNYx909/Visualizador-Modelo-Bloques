@@ -1,0 +1,16 @@
+{
+  "name": "Prueba de instalación · Visor de Modelo de Bloques",
+  "short_name": "Prueba Visor",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#182125",
+  "theme_color": "#182125",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ],
+  "file_handlers": [
+    {"action": "./", "accept": {"text/csv": [".csv"], "text/plain": [".txt", ".dat", ".asc", ".prn"]}}
+  ]
+}
