@@ -1,6 +1,6 @@
 // Vizor Block Model: guarda la aplicación para usarla sin internet.
 // No envía ni recibe datos del usuario: los modelos se procesan solo en el computador.
-const V="vizor-202612301204",F=["./","index.html","manifest.webmanifest","icon-192.png","icon-512.png","icon-maskable-512.png","favicon.png"];
+const V="vizor-202612301416",F=["./","index.html","manifest.webmanifest","icon-192.png","icon-512.png","icon-maskable-512.png","favicon.png"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(F)).then(()=>self.skipWaiting()))});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 // La página principal se pide primero a internet (así llegan las versiones nuevas) y, sin conexión, se usa la guardada.
